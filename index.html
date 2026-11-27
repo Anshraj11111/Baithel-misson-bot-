@@ -141,12 +141,25 @@ var voices=[];
 function loadV(){voices=speechSynthesis.getVoices()}
 if("speechSynthesis" in window){loadV();speechSynthesis.onvoiceschanged=loadV}
 function bestVoice(){
-  var pri=[/natural.*(neerja|aria|jenny|sonia|libby|ana)/i,/neerja|aria|jenny|sonia|libby/i,/google uk english female/i,/google.*(india|en-in)/i,/samantha|karen|moira|veena|tessa/i,/female|zira/i,/^en/i];
+  // Enhanced voice priority - mobile & desktop compatible
+  var pri=[
+    /google.*hindi.*female/i,
+    /google.*english.*india.*female/i,
+    /natural.*(neerja|aria|jenny|sonia|libby|ana)/i,
+    /neerja|veena|lekha/i,
+    /google uk english female/i,
+    /google.*(india|en-in)/i,
+    /samantha|karen|moira|veena|tessa/i,
+    /female/i,
+    /en-in/i,
+    /^en/i
+  ];
   for(var i=0;i<pri.length;i++){
-    var v=voices.find(function(x){return pri[i].test(x.name)||(i==pri.length-1&&pri[i].test(x.lang))});
+    var v=voices.find(function(x){return pri[i].test(x.name)||pri[i].test(x.lang)});
     if(v)return v;
   }
-  return voices[0];
+  var femaleVoice=voices.find(function(x){return /female/i.test(x.name)});
+  return femaleVoice||voices[0];
 }
 function sentences(t){return t.match(/[^.!?]+[.!?]+/g)||[t]}
 function say(text){
@@ -156,10 +169,16 @@ function say(text){
   var parts=sentences(text), v=bestVoice(); queueLeft=parts.length;
   parts.forEach(function(p,i){
     var u=new SpeechSynthesisUtterance(p.trim());
-    if(v){u.voice=v;u.lang=v.lang}else u.lang="en-IN";
+    // Force consistent voice settings
+    if(v){
+      u.voice=v;
+      u.lang=v.lang;
+    }else{
+      u.lang="en-IN"; // Indian English fallback
+    }
     var ex=/!/.test(p), q=/\?/.test(p);
-    u.rate=0.9+Math.random()*0.07;
-    u.pitch=(ex?1.2:q?1.15:1.08)+Math.random()*0.08;
+    u.rate=0.95; // Fixed rate for consistency
+    u.pitch=ex?1.2:q?1.15:1.1; // Fixed pitch for consistency
     u.volume=1;
     u.onstart=function(){if(i===0)begin();nextExp()};
     u.onboundary=function(){pulse=1};
